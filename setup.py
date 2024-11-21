@@ -81,7 +81,7 @@ try:
         description='Python API for GCAM',
         long_description=readme(),
         long_description_content_type='text/markdown',
-        python_requires='>=3.6.*, <4'
+        python_requires='>=3.6, <4'
     )
 finally:
     os.unlink(os.path.join('gcamwrapper', 'query_library.yml'))

@@ -179,14 +179,44 @@ class Gcam(gcam_module.gcam):
            At the moment all of the options governing XML Database output are
            locked into the values set in the `configuration` as well as the
            `XMLDBDriver.properties` file.
+
+        :param xmldb_location: Override the location to write the XMLDB if non-empty
+        :type xmldb_location: str
+
+        :returns: The XMLDB location, particuarly useful if relying on defaults from the config
         """
 
         return super(Gcam, self).print_xmldb(xmldb_location)
 
+    def set_restart_period(self, restart_period):
+        """Set a new restart period
+           Utilizing restart files can be helpful to skip re-solving periods. However users should
+           be careful to note that parameters marked as STATE also get reset by restart files even if we
+           attempted to reset them via set_data.
+
+        :param restart_period: The new restart period to set
+        :type restart_period: integer
+
+        :returns: The original period, particuarly useful if relying on defaults from the config
+        """
+
+        return super(Gcam, self).set_restart_period(restart_period)
+
     def get_scenario_name(self):
+        """Get the scenario name
+
+        :returns: The name of the scenario
+        """
+
         return super(Gcam, self).get_scenario_name()
 
     def set_scenario_name(self, name):
+        """Set the scenario name
+
+        :param name: The name of the scenario to set
+        :type name: str
+        """
+
         super(Gcam, self).set_scenario_name(name)
 
 

@@ -226,6 +226,32 @@ class gcam {
               origXMLDBName;
       }
 
+      int setRestartPeriod(const int aNewRestartPeriod) {
+          if(!isInitialized) {
+              Interp::stop("GCAM did not successfully initialize.");
+          }
+          const std::string RESTART_PERIOD_KEY = "restart-period";
+          const std::string RESTART_YEAR_KEY = "restart-year";
+          Configuration* conf = Configuration::getInstance();
+
+          // copy the original value to return to the user
+          int origRestart = conf->getInt(RESTART_PERIOD_KEY, -1, false);
+          if(origRestart == -1) {
+              // double check it wasn't given as year
+              int origRestartYear = conf->getInt(RESTART_YEAR_KEY, -1, false);
+              if(origRestartYear != -1) {
+                  origRestart = convertYearToPeriod(origRestartYear);
+              }
+          }
+
+          // set the new value
+          conf->intMap[RESTART_PERIOD_KEY] = aNewRestartPeriod;
+          // reset restart year to -1 to be clear we are utilizing restart period
+          conf->intMap[RESTART_YEAR_KEY] = -1;
+
+          return origRestart;
+      }
+
       std::string getScenarioName() const {
           return scenario->getName();
       }
@@ -329,6 +355,7 @@ RCPP_MODULE(gcam_module) {
         .method("convert_period_to_year", &gcam::convertPeriodToYear, "convert a GCAM model period to year")
         .method("convert_year_to_period", &gcam::convertYearToPeriod, "convert a GCAM model year to model period")
         .method("print_xmldb", &gcam::printXMLDB, "write the full XML Database results")
+        .method("set_restart_period", &gcam::setRestartPeriod, "set restart period")
         .method("set_scenario_name", &gcam::setScenarioName, "set scenario name")
         .method("get_scenario_name", &gcam::getScenarioName, "get scenario name")
         ;
@@ -367,6 +394,7 @@ BOOST_PYTHON_MODULE(gcam_module) {
         .def("convert_period_to_year", &gcam::convertPeriodToYear, "convert a GCAM model period to year")
         .def("convert_year_to_period", &gcam::convertYearToPeriod, "convert a GCAM model year to model period")
         .def("print_xmldb", &gcam::printXMLDB, "write the full XML Database results")
+        .def("set_restart_period", &gcam::setRestartPeriod, "set restart period")
         .def("set_scenario_name", &gcam::setScenarioName, "set scenario name")
         .def("get_scenario_name", &gcam::getScenarioName, "get scenario name")
         ;

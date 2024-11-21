@@ -168,6 +168,18 @@ print_xmldb <- function(gcam, xmldb_location = "") {
   gcam$print_xmldb(xmldb_location)
 }
 
+#' Set a new restart period
+#' @details Utilizing restart files can be helpful to skip re-solving periods. However users should
+#' be careful to note that parameters marked as STATE also get reset by restart files even if we
+#' attempted to reset them via set_data
+#' @param gcam (gcam) An initialized GCAM instance
+#' @param restart_period (int) The new restart period to set
+#' @return (int) The original period, particuarly useful if relying on defaults from the config.
+#' @export
+set_restart_period <- function(gcam, restart_period) {
+  gcam$set_restart_period(restart_period)
+}
+
 #' Get the scenario name
 #' @param gcam (gcam) An initialized GCAM instance
 #' @return (string) The name of the scenario
