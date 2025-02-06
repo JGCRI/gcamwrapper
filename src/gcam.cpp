@@ -112,6 +112,10 @@ class gcam {
     scenario->mWorld->calc( aPeriod ); // call to calculate initial supply and demand
     mIsMidPeriod = true;
         }
+        void runPeriodPreSetRestart(const int aPeriod, const boost::python::numpy::ndarray& aNewState) {
+            runPeriodPre(aPeriod);
+            SolutionDebugger::setFullState(scenario->mManageStateVars, aNewState);
+        }
 
       void runPeriodPost(const int aPeriod) {
           bool success = scenario->solve( aPeriod ); // solution uses Bisect and NR routine to clear markets
@@ -147,6 +151,43 @@ class gcam {
     delete scenario->mManageStateVars;
     scenario->mManageStateVars = 0;
     mIsMidPeriod = false;
+      }
+      Interp::NumericVector runPeriodPostSaveRestart(const int aPeriod) {
+          bool success = scenario->solve( aPeriod ); // solution uses Bisect and NR routine to clear markets
+
+    scenario->mWorld->postCalc( aPeriod );
+
+    // Mark that the period is now valid.
+    scenario->mIsValidPeriod[ aPeriod ] = true;
+
+    // Run the climate model for this period (only if the solver is successful)
+    if( !success ) {
+        ILogger& climatelog = ILogger::getLogger( "climate-log" );
+        climatelog.setLevel( ILogger::WARNING );
+        climatelog << "Solver unsuccessful for period " << aPeriod << "." << endl;
+    }
+    scenario->mWorld->runClimateModel( aPeriod );
+
+    // Call any model feedbacks now that we are done solving the current period and
+    // the climate model has been run.
+    for( auto modelFeedback : scenario->mModelFeedbacks ) {
+        modelFeedback->calcFeedbacksAfterPeriod( scenario, scenario->mWorld->getClimateModel(), aPeriod );
+    }
+
+    scenario->logPeriodEnding( aPeriod );
+
+    // Write out the results for debugging.
+    /*
+    if( aPrintDebugging ){
+        scenario->writeDebuggingFiles( aXMLDebugFile, aTabs, aPeriod );
+    }
+    */
+
+    Interp::NumericVector ret = SolutionDebugger::getFullState(scenario->mManageStateVars);
+    delete scenario->mManageStateVars;
+    scenario->mManageStateVars = 0;
+    mIsMidPeriod = false;
+    return ret;
       }
       void setData(const Interp::DataFrame& aData, const std::string& aHeader) {
         if(!isInitialized) {
@@ -386,7 +427,9 @@ BOOST_PYTHON_MODULE(gcam_module) {
 
         .def("run_period",        &gcam::runPeriod,         "run to model period")
         .def("run_period_pre",        &gcam::runPeriodPre,         "run to model period pre solve")
+        .def("run_period_pre_restart",        &gcam::runPeriodPreSetRestart,         "run to model period pre solve then set restart")
         .def("run_period_post",        &gcam::runPeriodPost,         "run to model period solve and post")
+        .def("run_period_post_restart",        &gcam::runPeriodPostSaveRestart,         "run to model period solve and post and return restart states")
         .def("set_data", &gcam::setData, "set data")
         .def("get_data", &gcam::getData, "get data")
         .def("create_solution_debugger", &gcam::createSolutionDebugger, "create solution debugger")
@@ -397,6 +440,7 @@ BOOST_PYTHON_MODULE(gcam_module) {
         .def("set_restart_period", &gcam::setRestartPeriod, "set restart period")
         .def("set_scenario_name", &gcam::setScenarioName, "set scenario name")
         .def("get_scenario_name", &gcam::getScenarioName, "get scenario name")
+        .enable_pickling()
         ;
     to_python_converter<Interp::NumericVector, Interp::vec_to_python<Interp::NumericVector> >();
     to_python_converter<Interp::StringVector, Interp::vec_to_python<Interp::StringVector> >();

@@ -31,6 +31,26 @@ SolutionDebugger SolutionDebugger::createInstance(const int aPeriod, const std::
   return SolutionDebugger(scenario->getWorld(), scenario->getMarketplace(), solnInfoSet, aPeriod);
 }
 
+Interp::NumericVector SolutionDebugger::getFullState(const ManageStateVariables* aStateVariables) {
+  size_t num = aStateVariables->mNumCollected;
+  NumericVector ret(createVector<double, NumericVector>(num));
+  for(size_t i = 0; i < num; ++i) {
+    ret[i] = aStateVariables->mStateData[0][i];
+  }
+  return ret;
+}
+
+void SolutionDebugger::setFullState(ManageStateVariables* aStateVariables, const NumericVector& aNewState) {
+  size_t numExpectedStates = aStateVariables->mNumCollected;
+  size_t givenStates = aNewState.size();
+  if(numExpectedStates != givenStates) {
+    Interp::stop("Reset STATE variables failed due to mismatch in size, expected: "+util::toString(numExpectedStates)+", got: "+util::toString(givenStates));
+  }
+  for(size_t i = 0; i < numExpectedStates; ++i) {
+    aStateVariables->mStateData[0][i] = aNewState[i];
+  }
+}
+
 SolutionDebugger::SolutionDebugger(World *w, Marketplace *m, SolutionInfoSet &sisin, int per):
   world(w),
   marketplace(m),

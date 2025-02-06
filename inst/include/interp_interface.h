@@ -178,6 +178,9 @@ namespace Interp {
         operator bp::object() const {
             return mNPArr;
         }
+        int size() const {
+            return mNPArr.shape(0);
+        }
     };
     template<typename VecType>
         struct vec_to_python {

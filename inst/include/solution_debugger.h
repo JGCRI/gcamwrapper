@@ -9,10 +9,15 @@
 
 class World;
 class Marketplace;
+class ManageStateVariables;
 
 class SolutionDebugger {
 public:
   static SolutionDebugger createInstance(const int aPeriod, const std::string& aMarketFilterStr);
+
+  static Interp::NumericVector getFullState(const ManageStateVariables* aStateVariables);
+
+  static void setFullState(ManageStateVariables* aStateVariables, const Interp::NumericVector& aNewState);
 
   SolutionDebugger(World *w, Marketplace *m, SolutionInfoSet &sisin, int per);
 
