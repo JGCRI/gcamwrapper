@@ -1,3 +1,6 @@
+# the following file is copied here to packaging but really lives in inst/extdata
+gcamwrapper/query_library.yml
+
 # Project files
 .Rproj.user
 .Rhistory

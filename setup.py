@@ -84,5 +84,6 @@ try:
         python_requires='>=3.6, <4'
     )
 finally:
-    os.unlink(os.path.join('gcamwrapper', 'query_library.yml'))
+    pass
+    #os.unlink(os.path.join('gcamwrapper', 'query_library.yml'))
      
