@@ -2,6 +2,10 @@ from gcamwrapper.main import Gcam
 from gcamwrapper.query_library import apply_query_params
 from os import chdir
 
+from gcam_config import GcamConfig
+from xxhash import xxh32
+from scalable import ObjectType, hash_to_bytes
+import tempfile
 
 class RestartableGcam(Gcam):
     """A wrapper around GCAM the wrapper around GCAM! So we "pickle"
@@ -18,16 +22,22 @@ class RestartableGcam(Gcam):
         """
 
         self.workdir = workdir
+        if not isinstance(configuration, GcamConfig):
+            configuration = GcamConfig(configuration)
         self.config = configuration
         self.commands = []
         chdir(workdir)
-        super(RestartableGcam, self).__init__(configuration)
+        configTempFile = tempfile.NamedTemporaryFile(mode='wb', delete_on_close=False)
+        self.config.save_xml(configTempFile)
+        configTempFile.close()
+        super(RestartableGcam, self).__init__(configTempFile.name)
 
     __getstate_manages_dict__ = 1
 
     def __getstate__(self):
         state=dict(workdir = self.workdir,
                    config = self.config,
+                   config_hash = hash(self.config),
                    commands = self.commands)
         return state
 
@@ -39,6 +49,8 @@ class RestartableGcam(Gcam):
         #self.config = state.config
         #chdir(self.workdir)
         #super(RestartableGcam, self).__init__(self.config)
+        if state['config_hash'] != hash(self.config):
+            raise Exception('The hash of the config / XML inputs has changed, restart would be unreliable')
         self.commands = state['commands']
         self.replay_commands(self.commands)
 
@@ -61,6 +73,15 @@ class RestartableGcam(Gcam):
         # ideally we would calculate the actual size here but won't be trivial
         return 8 * 1024**3
 
+    def __hash__(self):
+        # Note: explicitly not including workdir in the hash as using a different
+        # one in an of itself should be fine as long as the inputs resolve to the
+        # same hash which the config will take care of checking
+        x = xxh32(seed=987654321)
+        x.update(hash_to_bytes(hash(self.config)))
+        x.update(hash_to_bytes(hash(ObjectType(self.commands))))
+        return x.intdigest()
+
     def run_period(self, period=None, post_init_calback=None):
         """ Run GCAM up to and including some model period.
             Model periods which have already been run will be kept track
@@ -78,9 +99,13 @@ class RestartableGcam(Gcam):
         #super(RestartableGcam, self).run_period(period, post_init_calback)
 
         curr_period = self.get_current_period()+1
+        # current period returns 0 even if it had not been run yet so we need to
+        # detect and fix that
+        if len(self.commands) == 0:
+            curr_period = 0
         if period is None:
             period = curr_period
-        if period > curr_period:
+        if period < curr_period:
             curr_period = period
         while(curr_period <= period):
             curr_command = dict(command="run_period", period=curr_period)
