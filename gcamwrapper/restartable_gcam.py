@@ -4,11 +4,11 @@ from os import chdir
 
 from gcam_config import GcamConfig
 from xxhash import xxh32
-from scalable import ObjectType, hash_to_bytes
+from scalable import ObjectType, hash_to_bytes, SEED
 import tempfile
 
 class RestartableGcam(Gcam):
-    """A wrapper around GCAM the wrapper around GCAM! So we "pickle"
+    """A wrapper around the wrapper around GCAM! So we can "pickle" it.
     """
 
     def __init__(self, configuration="configuration.xml", workdir="."):
@@ -77,7 +77,7 @@ class RestartableGcam(Gcam):
         # Note: explicitly not including workdir in the hash as using a different
         # one in an of itself should be fine as long as the inputs resolve to the
         # same hash which the config will take care of checking
-        x = xxh32(seed=987654321)
+        x = xxh32(seed=SEED)
         x.update(hash_to_bytes(hash(self.config)))
         x.update(hash_to_bytes(hash(ObjectType(self.commands))))
         return x.intdigest()

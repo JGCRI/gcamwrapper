@@ -40,10 +40,8 @@ class gcam {
             Interp::stop("TODO: not sure copying is safe");
         }
         ~gcam() {
-            delete scenario->mManageStateVars;
-            scenario->mManageStateVars = 0;
+            runner->cleanup();
             runner.reset(0);
-            scenario = 0;
             Configuration::reset();
             // reset the cout if somehow the logger needs to outlive gcam
             loggerFactoryWrapper.setCout(&std::cout);
